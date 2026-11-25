@@ -7,6 +7,7 @@
 #include <inttypes.h>
 #include "libdivide.h"
 #include "isQr.h"
+#include "montmul.h"
 
 #define UINT21_MAX 0x1FFFFF
 
@@ -14,6 +15,7 @@
 extern FILE* resultsDotTxt;
 
 typedef struct libdivide_u64_t libdivide_u64_t;
+typedef struct libmontmul_t libmontmul_t;
 
 __uint128_t abs128(__int128_t operand);
 

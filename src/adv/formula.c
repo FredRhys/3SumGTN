@@ -1,5 +1,8 @@
 #include "formula.h"
 
+#define SMALL_PRIMES_PRODUCT 5005
+const static struct libmontmul_t SMALL_PRIMES_PRODUCT_MODULUS = {5005, 12682366904622291131ULL, 256, 2880}; // pre-calculated
+
 uint8_t myBitWidth(__uint128_t operand) {
     if (operand <= UINT64_MAX) {return __builtin_stdc_bit_width((uint64_t)operand);}
     return 64 + __builtin_stdc_bit_width(operand >> 64);
@@ -56,11 +59,28 @@ void fprintfResults(int64_t x, int64_t y, int64_t z, uint64_t k) {
 	(void)fprintf(resultsDotTxt, "%"PRIu64" : %"PRId64" / %"PRId64" / %"PRId64"\n", k, x, y, z);
 }
 
+uint64_t calcDiscModSmallPrimesProduct(__uint128_t absDividand, uint64_t divisor) {
+	return submod(
+		montmul(
+			4,
+			addmod(
+				divisor % SMALL_PRIMES_PRODUCT,
+				absDividand % SMALL_PRIMES_PRODUCT,
+				SMALL_PRIMES_PRODUCT
+			)
+		),
+		powmod(divisor, 3, SMALL_PRIMES_PRODUCT_MODULUS),
+		SMALL_PRIMES_PRODUCT
+	)
+}
+
 bool checkFormulaResults(__int128_t dividand, uint64_t divisor, libdivide_u64_t* tripleDivisor, uint64_t k, int64_t z) {
-	__int128_t disc = 4 * (divisor+abs128(dividand)) - (__int128_t)divisor * divisor * divisor;
-	if (disc < 0) {return false;}
+	const __uint128_t absDividand = abs128(dividand);
 	const uint64_t DIVISOR_TIMES_3 = divisor * 3;
 	if (!isQrModSmallPrimes(disc * DIVISOR_TIMES_3)) {return false;}
+
+	__int128_t disc = 4 * (divisor+abs128(dividand)) - (__int128_t)divisor * divisor * divisor;
+	if (disc < 0) {return false;}
 	const int64_t RADICAND = disc <= UINT64_MAX ? libdivide_u64_do(disc, tripleDivisor) : disc / DIVISOR_TIMES_3;
 	if (RADICAND * DIVISOR_TIMES_3 != disc) {return false;}
 	if ((divisor & 1) != (RADICAND & 1)) {return false;}
