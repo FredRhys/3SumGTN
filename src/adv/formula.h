@@ -6,7 +6,6 @@
 #include <math.h>
 #include <inttypes.h>
 #include "libdivide.h"
-#include "isQr.h"
 #include "montmul.h"
 
 /*
