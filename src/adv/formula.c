@@ -1,8 +1,8 @@
 #include "formula.h"
 
 uint8_t myBitWidth(__uint128_t operand) {
-    if (operand <= UINT64_MAX) {return stdc_bit_width_ull((uint64_t)operand);}
-    return 64 + stdc_bit_width_ull(operand >> 64);
+    if (operand <= UINT64_MAX) {return __builtin_stdc_bit_width((uint64_t)operand);}
+    return 64 + __builtin_stdc_bit_width(operand >> 64);
 }
 
 bool iSqrt128(__uint128_t operand, uint64_t *result) {
@@ -49,11 +49,11 @@ int64_t adjustSolutions(int64_t operand) {
 	return (operand == 0 || operand == 1) ? 0 : operand + 1;
 }
 
-void fprintfResults(uint64_t x, uint64_t y, uint64_t z, uint64_t k) {
+void fprintfResults(int64_t x, int64_t y, int64_t z, uint64_t k) {
 	z = adjustSolutions(z);
 	x = adjustSolutions(x);
 	y = adjustSolutions(y);
-	(void)fprintf(resultsDotTxt, "%ld : %ld / %ld / %ld\n", k, x, y, z);
+	(void)fprintf(resultsDotTxt, "%"PRIu64" : %"PRId64" / %"PRId64" / %"PRId64"\n", k, x, y, z);
 }
 
 bool checkFormulaResults(__int128_t dividand, uint64_t divisor, libdivide_u64_t* tripleDivisor, uint64_t k, int64_t z) {
@@ -63,7 +63,7 @@ bool checkFormulaResults(__int128_t dividand, uint64_t divisor, libdivide_u64_t*
 	if (!isQrModSmallPrimes(disc * DIVISOR_TIMES_3)) {return false;}
 	const int64_t RADICAND = disc <= UINT64_MAX ? libdivide_u64_do(disc, tripleDivisor) : disc / DIVISOR_TIMES_3;
 	if (RADICAND * DIVISOR_TIMES_3 != disc) {return false;}
-	if ((divisor & 0b1) != (RADICAND & 0b1)) {return false;}
+	if ((divisor & 1) != (RADICAND & 1)) {return false;}
 	uint64_t formulaSqrt;
     if (!iSqrt128(RADICAND, &formulaSqrt)) {return false;}
 
