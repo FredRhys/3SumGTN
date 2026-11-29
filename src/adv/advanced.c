@@ -151,22 +151,26 @@ static inline bool isAbsLessThan(int64_t operand, int64_t boundary) {
   return operand > -boundary && operand < boundary;
 }
 
-static bool isSolution(uint64_t modulus, uint64_t k, uint64_t residue, int8_t SIGN, bounds_t bounds) {
-  const int64_t INCREMENT = SIGN * modulus;
+bool isSolution(uint64_t k, uint64_t residue, int8_t SIGN, bounds_t bounds, divisorInfo_t divisorInfo) {
+  const int64_t MODULUS = divisorInfo.divisor;
+  const int64_t INCREMENT = SIGN * MODULUS;
   const int64_t BOUND = bounds.bound;
   const int64_t OLD_BOUND = bounds.oldBound;
-  const bool IS_MODULUS_SMALL = modulus < bounds.oldDivbound;
-  libdivide_u64_t tripleDivisor = libdivide_u64_gen(3 * modulus);
+  const bool IS_MODULUS_SMALL = MODULUS < bounds.oldDivbound;
   for (int64_t z = residue; isAbsLessThan(z, BOUND); z += INCREMENT) {
     continueif(IS_MODULUS_SMALL && isAbsLessThan(z, OLD_BOUND));
-    __int128_t dividand = (__int128_t)z * z * z - z - 6 * k;
-    if (checkFormulaResults(dividand, modulus, &tripleDivisor, k, z)) {return true;}
+    __int128_t dividend = (__int128_t)z * z * z - z - 6 * k;
+    dividendInfo_t dividendInfo = {abs128(dividend), dividend >= 0};
+    if (checkFormulaResults(dividendInfo, divisorInfo, k, z)) {return true;}
   }
   return false;
 }
 
 bool isSolutionRunner(uint64_t residue, uint64_t modulus, uint64_t k, bounds_t bounds) {
-  return isSolution(modulus, k, residue, 1, bounds) || isSolution(modulus, k, residue, -1, bounds);
+  const uint64_t divisorTimes3 = modulus * 3;
+  libdivide_u64_t divisorTimes3Gen = libdivide_u64_gen(divisorTimes3);
+  const divisorInfo_t divisorInfo = {modulus, divisorTimes3, &divisorTimes3Gen};
+  return isSolution(k, residue, 1, bounds, divisorInfo) || isSolution(k, residue, -1, bounds, divisorInfo);
 }
 
 bool checkAllResidues(PrimeWrapper* primeWrapper, uint64_t k, bounds_t bounds) {
