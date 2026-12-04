@@ -56,20 +56,33 @@ void fprintfResults(int64_t x, int64_t y, int64_t z, uint64_t k) {
 	(void)fprintf(resultsDotTxt, "%"PRIu64" : %"PRId64" / %"PRId64" / %"PRId64"\n", k, x, y, z);
 }
 
-bool checkFormulaResults(__int128_t dividand, uint64_t divisor, libdivide_u64_t* tripleDivisor, uint64_t k, int64_t z) {
-	__int128_t disc = 4 * (divisor+abs128(dividand)) - (__int128_t)divisor * divisor * divisor;
-	if (disc < 0) {return false;}
-	const uint64_t DIVISOR_TIMES_3 = divisor * 3;
-	if (!isQrModSmallPrimes(disc * DIVISOR_TIMES_3)) {return false;}
-	const int64_t RADICAND = disc <= UINT64_MAX ? libdivide_u64_do(disc, tripleDivisor) : disc / DIVISOR_TIMES_3;
-	if (RADICAND * DIVISOR_TIMES_3 != disc) {return false;}
-	if ((divisor & 1) != (RADICAND & 1)) {return false;}
-	uint64_t formulaSqrt;
-    if (!iSqrt128(RADICAND, &formulaSqrt)) {return false;}
+uint64_t calcDiscModSmallPrimesProduct(__uint128_t absDividand, uint64_t divisor) {
+	const uint64_t hi = (uint64_t)(absDividand >> 64);
+  const uint64_t lo = (uint64_t)absDividand;
+  const uint32_t absDividandMod = ((hi % SMALL_PRIMES_PRODUCT) * QR_TWO_POW_64_MOD + lo % SMALL_PRIMES_PRODUCT) % SMALL_PRIMES_PRODUCT;
+	const uint32_t divisorMod = divisor % SMALL_PRIMES_PRODUCT;
+	return submod(
+		(4 * (divisorMod + absDividandMod)) % SMALL_PRIMES_PRODUCT,
+		(divisorMod * (divisorMod * divisorMod) % SMALL_PRIMES_PRODUCT) % SMALL_PRIMES_PRODUCT,
+		SMALL_PRIMES_PRODUCT
+	);
+}
 
-	int64_t x = (divisor+formulaSqrt)/2;
-	int64_t y = ((int64_t)divisor - (int64_t)formulaSqrt)/2;
-	if (dividand > 0) {
+bool checkFormulaResults(dividendInfo_t dividendInfo, divisorInfo_t divisorInfo, uint64_t k, int64_t z) {
+	const uint64_t DIVISOR = divisorInfo.divisor;
+	const uint64_t DIVISOR_TIMES_3 = divisorInfo.divisorTimes3;
+	__int128_t disc = 4 * (DIVISOR+dividendInfo.absDividend) - (__int128_t)DIVISOR * DIVISOR * DIVISOR;
+	if (disc < 0) {return false;}
+	if (!isQrModSmallPrimes128Bit(disc * DIVISOR_TIMES_3)) {return false;}
+	const int64_t RADICAND = disc <= UINT64_MAX ? libdivide_u64_do(disc, divisorInfo.divisorTimes3Gen) : disc / DIVISOR_TIMES_3;
+	if (RADICAND * DIVISOR_TIMES_3 != disc) {return false;}
+	if ((DIVISOR & 1) != (RADICAND & 1)) {return false;}
+	uint64_t formulaSqrt;
+  if (!iSqrt128(RADICAND, &formulaSqrt)) {return false;}
+
+	int64_t x = (DIVISOR+formulaSqrt)/2;
+	int64_t y = ((int64_t)DIVISOR - (int64_t)formulaSqrt)/2;
+	if (dividendInfo.isDividendNonNegative) {
 		x = -x;
 		y = -y;
 	}

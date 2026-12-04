@@ -17,11 +17,14 @@ void createResultsTxt() {
 }
 
 void mainloop(uint64_t min, uint64_t max, uint64_t threads, int64_t minDivbound, int64_t maxDivbound) {
-  #pragma omp parallel for num_threads(threads)
-  for (uint64_t i = min; i <= max; i++) {
-    continueif(tryBasic(i));
-    continueif(runAdvanced(i, minDivbound, maxDivbound));
-    (void)fprintf(resultsDotTxt, "Fail: %"PRIu64"\n", i);
+  #pragma omp parallel num_threads(threads)
+  {
+    #pragma omp for schedule(dynamic)
+    for (uint64_t i = min; i <= max; i++) {
+      continueif(tryBasic(i));
+      continueif(runAdvanced(i, minDivbound, maxDivbound));
+      (void)fprintf(resultsDotTxt, "Fail: %"PRIu64"\n", i);
+    }
   }
 }
 
